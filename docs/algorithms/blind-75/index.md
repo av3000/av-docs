@@ -38,7 +38,7 @@ Use the [challenge record template](./challenge-template.md) to start the next o
 
 | # | Challenge | Status | Record |
 | --- | --- | --- | --- |
-| 1 | Two Sum | ✅ Solved | [Notes, solution & tests](./arrays-and-hashing/001-two-sum/index.md) |
+| 1 | Two Sum | ✅ Solved | [Notes, solution & tests](./twoSum/index.md) |
 | 2 | Best Time to Buy and Sell Stock | ⬜ Not started | — |
 | 3 | Contains Duplicate | ⬜ Not started | — |
 | 4 | Product of Array Except Self | ⬜ Not started | — |

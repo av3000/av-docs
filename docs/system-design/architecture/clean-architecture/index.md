@@ -141,7 +141,7 @@ Use Clean Architecture when protecting business policy is worth the boundary cos
 
 ## Related concepts
 
-- [Backend architecture patterns](../backend-architecture-patterns/)
+- [Backend architecture patterns](../backend-architecture-patterns/index.md)
 - [Rich domain model](../backend-architecture-patterns/rich-domain-model.md)
 - [CQS and CQRS](../backend-architecture-patterns/cqrs.md)
 - [Vertical Slice Architecture](../backend-architecture-patterns/vertical-slice-architecture.md)

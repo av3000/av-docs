@@ -98,7 +98,7 @@ Start with the least ceremony that protects the system's real complexity:
 
 ## Pages in this handbook
 
-- [Clean Architecture](../clean-architecture/)
+- [Clean Architecture](../clean-architecture/index.md)
 - [Rich domain model](./rich-domain-model.md)
 - [CQS and CQRS](./cqrs.md)
 - [Vertical Slice Architecture](./vertical-slice-architecture.md)
