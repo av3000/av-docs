@@ -158,6 +158,11 @@ When a request arrives, the server runs the page's components, fetches the data 
 
 In this post: The second strategy: content appears early, but the page becomes usable only slightly sooner than with CSR, because the JavaScript still has to load and hydrate.
 
+In my projects:
+
+- [simorgh (fork of the BBC's web app): document renderer](https://github.com/av3000/simorgh/blob/latest/src/server/Document/index.jsx): The Express server renders each requested page with React's renderToString and sends the finished HTML.
+- [angular-ssr-course (fork): Express server](https://github.com/av3000/angular-university-angular-ssr-course/blob/main/server.ts): Angular's CommonEngine renders every route on the server per request; static assets are served directly.
+
 </details>
 
 <details>
@@ -172,6 +177,8 @@ In this post: With SSR the page is rendered twice, once on the server and again 
 In my projects:
 
 - [av-docs](https://github.com/av3000/av-docs): Docusaurus ships static HTML, then React hydrates it so navigation and the sidebar work client-side.
+- [simorgh (fork): client entry](https://github.com/av3000/simorgh/blob/latest/src/client.js): Waits for code-split chunks, then calls hydrateRoot on the server's HTML, and refuses to hydrate if the page path does not match.
+- [angular-ssr-course (fork): app config](https://github.com/av3000/angular-university-angular-ssr-course/blob/main/src/app/app.config.ts): provideClientHydration lets Angular reuse the server-rendered DOM instead of re-creating it.
 
 </details>
 
@@ -188,6 +195,7 @@ In my projects:
 
 - [av-docs](https://github.com/av3000/av-docs): This site: Docusaurus renders every page to HTML at build time and GitHub Pages serves the files.
 - [av-docs-next: blog post page](https://github.com/av3000/av-docs-next/blob/main/src/app/%5Blocale%5D/%28site%29/blog/%5Bslug%5D/page.tsx): generateStaticParams pre-renders one page per published article.
+- [angular-ssr-course (fork): angular.json](https://github.com/av3000/angular-university-angular-ssr-course/blob/main/angular.json): prerender is on, so routes are rendered to HTML files at build time as well.
 
 </details>
 
