@@ -17,7 +17,7 @@ A second axis sits underneath: the moment the data request happens. A client-ren
 Think about what each approach costs in effort, not only in waiting. A data request mostly leaves a machine idle, whereas turning components into HTML burns real processor cycles somewhere. Depending on the strategy, those cycles are spent in a visitor's browser, on a server you operate, or during the site build. A build pays once, a server pays again on every request, and browsers repeat the work for every visitor on whatever hardware they hold.
 
 :::note[Community: Gabriel Lennon, Luka Abashidze]
-The same choice shows up on the invoice. Gabriel Lennon applied the same thinking to cost: after shifting work to the edge (servers spread near users) with Cloudflare, his app's traffic dropped a lot. Luka Abashidze, working on a server-rendered PHP site, found that caching the finished HTML helped more than any client-side tuning, and that deleting a script beat adding a framework.
+The same choice shows up on the invoice. Gabriel Lennon applied the same thinking to cost: after shifting work to the edge (servers spread near users) with Cloudflare, their app's traffic dropped a lot. Luka Abashidze, working on a server-rendered PHP site, found that caching the finished HTML helped more than any client-side tuning, and that deleting a script beat adding a framework.
 :::
 
 ## The seven strategies at a glance
@@ -41,7 +41,7 @@ This table restates the chart that accompanies the post (infographic by GreatFro
 Open a client-rendered app with a cold cache and the first thing you get is a blank screen. The server hands over only an empty shell and a script, so the browser must fetch that script, execute it, request the data and then assemble the interface. After that effort, clicking around feels snappy, because only the changing content is replaced.
 
 :::note[Community: John Huang, Yangshun Tay]
-John Huang objected that with the JavaScript already cached, a client-rendered app does not download it again. Yangshun Tay replied that the chart is explicitly about a first load. John Huang answered that this is exactly the difference: a server-rendered site treats every navigation as a first load, while a JavaScript app pays that cost once and later route changes are partial or nearly free.
+John Huang objected that with the JavaScript already cached, a client-rendered app does not download it again. Yangshun Tay replied that the chart is explicitly about a first load. John Huang answered that this is exactly the difference: in a classic multi-page server-rendered site, every navigation is a first load, while a JavaScript app pays that cost once and later route changes are partial or nearly free.
 :::
 
 :::note[Community: Sahil Siddiqui]
@@ -54,10 +54,10 @@ With server rendering, the first thing a visitor receives is a finished document
 
 ### SSG
 
-Imagine the whole site rendered in advance: at build time each page becomes a file, and those files wait on a CDN. A visit is then just a file download, which is why this approach is quick and inexpensive to run. The catch is that edits show up only after you rebuild and redeploy. Plain HTML is also the most dependable thing to give crawlers that do not execute scripts.
+Imagine the whole site rendered in advance: at build time each page becomes a file, and those files wait on a CDN. A visit is then just a file download, which is why this approach is quick and inexpensive to run. The catch is that edits show up only after you rebuild and redeploy. Plain HTML is also a dependable thing to give crawlers that do not execute scripts.
 
 :::note[Community: Nate Devereux]
-Nate Devereux asked how to handle the wish to be picked up by AI answer engines (AEO and GEO, explained in the vocabulary below). His view was that static HTML served from a CDN looks like the best bet, with hydration only where it is needed.
+Nate Devereux asked how to handle the wish to be picked up by AI answer engines (AEO and GEO, explained in the vocabulary below). Nate Devereux's view was that static HTML served from a CDN looks like the best bet, with hydration only where it is needed.
 :::
 
 ### ISR
@@ -65,7 +65,7 @@ Nate Devereux asked how to handle the wish to be picked up by AI answer engines 
 ISR is for sites that have outgrown full rebuilds. Pages are static files with a freshness window. When someone requests a page past that window, they still receive the existing file immediately, and the server quietly generates a replacement for later visitors. Nobody waits, though one visitor may see outdated content.
 
 :::note[Community: Eduardo Mota]
-Eduardo Mota proposed a third interview question to sit beside the two above: what triggers a refresh? A timer can leave outdated data on screen until the window runs out, an old price for example. Regenerating a page at the moment its data changes keeps it both static and correct, and he argued that choice matters more than picking SSG over ISR.
+Eduardo Mota proposed a third interview question to sit beside the two above: what triggers a refresh? A timer can leave outdated data on screen until the window runs out, an old price for example. Regenerating a page at the moment its data changes keeps it both static and correct, and Eduardo Mota argued that choice matters more than picking SSG over ISR.
 :::
 
 ### Islands
@@ -81,7 +81,7 @@ Md Shahidul Islam suggested this suits business sites: keep nearly everything st
 Suppose a product page whose description loads in milliseconds but whose reviews query takes a couple of seconds. Plain SSR holds the entire response back for the reviews. Streaming sends the layout and the quick parts first, leaves placeholders for the slow ones, and pushes each into place over the open connection as it completes.
 
 :::note[Community: Muhammad Abdullah]
-Muhammad Abdullah described the trap of plain SSR: content shows early, yet taps lag because hydration keeps the browser busy. His answer was to pair streaming with server components, which delivers the shell first and leaves less JavaScript to run. He also asked when static generation is still the better pick.
+Muhammad Abdullah described the trap of plain SSR: content shows early, yet taps lag because hydration keeps the browser busy. Muhammad Abdullah's answer was to pair streaming with server components, which delivers the shell first and leaves less JavaScript to run. Muhammad Abdullah also asked when static generation is still the better pick.
 :::
 
 :::note[Community: Akash Kaintura, Ariel Franco Ferreira]
@@ -133,14 +133,14 @@ Third-party scripts often hurt more than the framework. Shubham Suri observed th
 <details>
 <summary><strong>Yangshun Tay</strong>: An AI frontend engineer at GreatFrontEnd, formerly a Staff Engineer at Meta, who created Docusaurus 2 and the Blind 75 list.</summary>
 
-In this post: He wrote the LinkedIn post this page is based on. In the comments he replies to John Huang that the chart is a first load, and tells Vahid Aslani that Qwik was left out because he ran out of space.
+In this post: Yangshun Tay wrote the LinkedIn post this page is based on. In the comments Yangshun Tay replies to John Huang that the chart is a first load, and tells Vahid Aslani that Qwik was left out because of a lack of space.
 
 </details>
 
 <details>
 <summary><strong>GreatFrontEnd</strong> (GFE): A frontend engineering education and interview-preparation website (greatfrontend.com).</summary>
 
-In this post: GreatFrontEnd made the "7 ways to render a web page" chart attached to the post. Yangshun Tay says in a reply that he should add it to the GreatFrontEnd website.
+In this post: GreatFrontEnd made the "7 ways to render a web page" chart attached to the post. Yangshun Tay says in a reply that the chart should be added to the GreatFrontEnd website.
 
 </details>
 
@@ -261,7 +261,7 @@ In a normal React app every component's JavaScript is downloaded and run in the 
 
 Server components run on the server and can read databases directly, and their code never ships to the browser. Only components marked as client components are bundled and hydrated. The server streams the result so the browser can merge it into the page.
 
-In this post: The post's seventh strategy: components fetch their own data on the server and only client components hydrate, though the React library must still be downloaded, so the savings depend on the app. Hind Elgarousha says she is not yet at ease deciding where the server/client boundary belongs, and ENOW AIME likes that RSC puts that boundary inside a page.
+In this post: The post's seventh strategy: components fetch their own data on the server and only client components hydrate, though the React library must still be downloaded, so the savings depend on the app. Hind Elgarousha says they are not yet at ease deciding where the server/client boundary belongs, and ENOW AIME likes that RSC puts that boundary inside a page.
 
 </details>
 
@@ -281,7 +281,7 @@ Interactive behaviour needs code on the visitor's device, but only the interacti
 
 A developer marks a file with the 'use client' directive (a line at the top that declares the boundary). That component and everything it imports go into the JavaScript bundle and get hydrated. Components without the mark stay on the server.
 
-In this post: The post and chart say only the client components hydrate in RSC. Hind Elgarousha says she is still learning where the line between server and client components should go in Next.js.
+In this post: The post and chart say only the client components hydrate in RSC. Hind Elgarousha says they are still learning where the line between server and client components should go in Next.js.
 
 </details>
 
@@ -321,7 +321,7 @@ In this post: Shubham Suri says that, most of the time, chat widgets, analytics 
 <details>
 <summary><strong>Next.js</strong> (Next): A React framework for building websites that adds routing, server rendering, static generation and caching on top of React.</summary>
 
-In this post: Hind Elgarousha says she is still working out how to split server and client components in Next.js, and ENOW AIME describes choosing a strategy per route in Next.js work.
+In this post: Hind Elgarousha says they are still working out how to split server and client components in Next.js, and ENOW AIME describes choosing a strategy per route in Next.js work.
 
 </details>
 
@@ -339,7 +339,7 @@ Hydration repeats work the server already did, which costs CPU time on the visit
 
 The server writes enough state into the HTML (the current data and where each click handler lives) that the browser does not need to run the components again. A handler's code is downloaded only when the user first interacts with that part of the page.
 
-In this post: Vahid Aslani suggests resumability as a fun eighth strategy that skips hydration completely. Yangshun Tay replies that the idea is there even though it is not used much, and that he ran out of space.
+In this post: Vahid Aslani suggests resumability as a fun eighth strategy that skips hydration completely. Yangshun Tay replies that the idea is there even though it is not used much, and that space ran out.
 
 </details>
 
@@ -368,7 +368,7 @@ A cache makes things fast, but a copy that is never refreshed shows wrong data, 
 
 There are two common approaches. With time-based expiry, the copy is kept for a set number of seconds and then refreshed, which is simple but can serve outdated data until it expires. With event-based invalidation, the copy is refreshed when the underlying data changes.
 
-In this post: Eduardo Mota proposes a third interview question, who invalidates the cache: with ISR on a timer, an outdated price stays visible until the window runs out. He says this choice usually matters more than SSG versus ISR itself.
+In this post: Eduardo Mota proposes a third interview question, who invalidates the cache: with ISR on a timer, an outdated price stays visible until the window runs out. Eduardo Mota says this choice usually matters more than SSG versus ISR itself.
 
 </details>
 
@@ -401,14 +401,14 @@ Distance adds delay, and a single central server has to absorb all the traffic.
 
 A provider operates many small locations. Each request is handled at the nearest one, which can return cached responses or run small functions. A CDN is the oldest form of this idea.
 
-In this post: Gabriel Lennon says the post's whose-CPU framing also applies to cost: moving work to the edge with Cloudflare cut his app's traffic a lot.
+In this post: Gabriel Lennon says the post's whose-CPU framing also applies to cost: moving work to the edge with Cloudflare cut their app's traffic a lot.
 
 </details>
 
 <details>
 <summary><strong>Cloudflare</strong>: A company that runs a global network offering CDN, security and edge computing services.</summary>
 
-In this post: Gabriel Lennon names Cloudflare as the service he used to move work to the edge, which cut his app's traffic a lot.
+In this post: Gabriel Lennon names Cloudflare as the service used to move work to the edge, which cut their app's traffic a lot.
 
 </details>
 
@@ -421,6 +421,6 @@ In this post: Jen Johns John says an SSR marketing page scored well in Lighthous
 
 ## Resources
 
-- [Web rendering strategies, simply explained](https://www.linkedin.com/posts/yangshun_web-rendering-strategies-simply-explained-share-7537869442609938432-8XJ1/). By Yangshun Tay, 13 December 2026. LinkedIn post; infographic by [GreatFrontEnd](https://www.greatfrontend.com); community notes from 35 of 37 comments.
+- [Web rendering strategies, simply explained](https://www.linkedin.com/posts/yangshun_web-rendering-strategies-simply-explained-share-7537869442609938432-8XJ1/). By Yangshun Tay, 13 December 2026. LinkedIn post; infographic by [GreatFrontEnd](https://www.greatfrontend.com); community notes drawn from the 35 of 37 comments that could be read.
 
 {/* Add related resources below. */}
