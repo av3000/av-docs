@@ -88,6 +88,11 @@ const sidebars: SidebarsConfig = {
         "frontend/index",
         {
           type: "category",
+          label: "Rendering",
+          items: ["frontend/rendering/web-rendering-strategies"],
+        },
+        {
+          type: "category",
           label: "Testing",
           items: [
             "frontend/testing/index",
