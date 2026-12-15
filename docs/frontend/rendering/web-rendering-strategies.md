@@ -10,14 +10,14 @@ Notes based on a LinkedIn post by Yangshun Tay and its comments; see [Resources]
 
 Every way of putting a page on a screen answers the same pair of questions. At what point does the visitor **see** something, and at what point can they **use** it? A page that looks finished but ignores taps has answered only the first one. The strategies below differ mostly in how long the gap between the two lasts.
 
-There is a second axis underneath: when the data is fetched. In client-side rendering the browser asks for it only after the JavaScript has loaded. With server rendering, streaming and server components the server asks as soon as a request comes in. With the static family it usually happens once, at build time.
+A second axis sits underneath: the moment the data request happens. A client-rendered page sends it from the browser once its code is running. Server rendering, streaming and server components fire it the instant a visitor's request reaches the server. The static strategies usually settle it long before anyone shows up, during the build.
 
 ### Whose CPU does the work
 
-Waiting for data costs time, but turning components into HTML costs processor effort, and someone has to pay it. Each strategy picks one of three payers: the visitor's phone, your server, or your build machine. Rendering at build time is paid once. Rendering on the server is paid for every request. Rendering in the browser is paid by every visitor, on whatever hardware they own.
+Think about what each approach costs in effort, not only in waiting. A data request mostly leaves a machine idle, whereas turning components into HTML burns real processor cycles somewhere. Depending on the strategy, those cycles are spent in a visitor's browser, on a server you operate, or during the site build. A build pays once, a server pays again on every request, and browsers repeat the work for every visitor on whatever hardware they hold.
 
 :::note[Community: Gabriel Lennon, Luka Abashidze]
-The same choice shows up on the invoice. Gabriel Lennon moved work to an edge network (servers spread near users) and saw his bandwidth bill drop noticeably. Luka Abashidze, working on a server-rendered PHP site, found that caching the finished HTML helped more than any client-side tuning, and that deleting a script beat adding a framework.
+The same choice shows up on the invoice. Gabriel Lennon applied the same thinking to cost: after shifting work to the edge (servers spread near users) with Cloudflare, his app's traffic dropped a lot. Luka Abashidze, working on a server-rendered PHP site, found that caching the finished HTML helped more than any client-side tuning, and that deleting a script beat adding a framework.
 :::
 
 ## The seven strategies at a glance
@@ -26,19 +26,19 @@ This table restates the chart that accompanies the post (infographic by GreatFro
 
 | Strategy | Built ahead? | When data is fetched | First visible | Interactive | Typical fit |
 | --- | --- | --- | --- | --- | --- |
-| CSR | No, the CDN serves only an empty shell | In the browser, after the JavaScript loads | Late, at the same moment as interactive | At the very end of the load | Apps behind a login |
-| SSR | No | On the server, per request | As soon as the HTML arrives | After the JavaScript loads and hydrates | Personalized public pages |
-| SSG | Yes, data and HTML at build time | At build time | Early | After the JavaScript loads and hydrates | Docs and marketing pages |
-| ISR | Yes, plus a background rebuild when stale | At build time, then again in the background | Early | After the JavaScript loads and hydrates | Large product catalogs |
-| Islands | Yes | At build time | Early | Earliest of the seven | Blogs and content sites |
-| Streaming | No | On the server, slow parts arrive later | Early, but only the shell | After the JavaScript loads and hydrates | Pages with slow data |
-| RSC | No | On the server, inside each component | Soon after the request | A little sooner than SSR | Data-heavy React apps |
+| CSR | No, the CDN serves only an empty shell | In the browser, after the JavaScript loads | Late, at the same moment as interactive | At the very end of the load | Signed-in tools where search engines do not matter |
+| SSR | No | On the server, per request | As soon as the HTML arrives | After the JavaScript loads and hydrates | Per-user or per-request content that must still be indexable |
+| SSG | Yes, data and HTML at build time | At build time | Early | After the JavaScript loads and hydrates | Rarely changing content, such as documentation or a landing page |
+| ISR | Yes, plus a background rebuild when stale | At build time, then again in the background | Early | After the JavaScript loads and hydrates | Thousands of pages that change occasionally, such as a store's listings |
+| Islands | Yes | At build time | Early | Earliest of the seven | Reading-first sites with a few interactive widgets |
+| Streaming | No | On the server, slow parts arrive later | Early, but only the shell | After the JavaScript loads and hydrates | A page where one section waits on a slow backend call |
+| RSC | No | On the server, inside each component | Soon after the request | A little sooner than SSR | React applications that pull data in many components |
 
 ## Strategy by strategy
 
 ### CSR
 
-Client-side rendering ships a nearly empty page plus a bundle of JavaScript. The browser has to download and run that code, ask for the data and only then build the screen, so the visitor stares at a blank page until the whole chain completes. The payoff comes afterwards: moving between pages is quick because only content is swapped.
+Open a client-rendered app with a cold cache and the first thing you get is a blank screen. The server hands over only an empty shell and a script, so the browser must fetch that script, execute it, request the data and then assemble the interface. After that effort, clicking around feels snappy, because only the changing content is replaced.
 
 :::note[Community: John Huang, Yangshun Tay]
 John Huang objected that with the JavaScript already cached, a client-rendered app does not download it again. Yangshun Tay replied that the chart is explicitly about a first load. John Huang answered that this is exactly the difference: a server-rendered site treats every navigation as a first load, while a JavaScript app pays that cost once and later route changes are partial or nearly free.
@@ -50,19 +50,19 @@ Where CSR still wins: live, logged-in dashboards. Search engines never see those
 
 ### SSR
 
-Server-side rendering builds the HTML for each request on the server, so content can be painted the moment it arrives. Reacting to input is a separate matter: the browser must still fetch the JavaScript and hydrate. Seeing happens much earlier than with CSR; using happens only a little earlier.
+With server rendering, the first thing a visitor receives is a finished document, so text and images can appear while scripts are still downloading. That early view is not yet a working page: until the JavaScript has arrived and hydrated it, clicks may do nothing. Compared with CSR, the page is visible far sooner, but the gain in readiness is small.
 
 ### SSG
 
-Static site generation renders every page once, ahead of any request, and stores the resulting files on a CDN. Serving them is very fast and cheap. The cost is freshness: what visitors get is only as current as the most recent build.
+Imagine the whole site rendered in advance: at build time each page becomes a file, and those files wait on a CDN. A visit is then just a file download, which is why this approach is quick and inexpensive to run. The catch is that edits show up only after you rebuild and redeploy. Plain HTML is also the most dependable thing to give crawlers that do not execute scripts.
 
 :::note[Community: Nate Devereux]
-Nate Devereux asked how this fits the push to be quoted by AI answer engines (the AEO and GEO acronyms in the vocabulary below). His bet was static HTML straight from a CDN, hydrating only where something truly must be interactive. Many crawlers read the first HTML response and may not run scripts, so content already present there is the safest.
+Nate Devereux asked how to handle the wish to be picked up by AI answer engines (AEO and GEO, explained in the vocabulary below). His view was that static HTML served from a CDN looks like the best bet, with hydration only where it is needed.
 :::
 
 ### ISR
 
-Incremental static regeneration is static generation that maintains itself. Once a stored page has aged past its freshness window, the next visitor is still handed the old copy, and a new copy is produced behind the scenes for everyone after them. That suits catalogs with too many pages to rebuild in one go.
+ISR is for sites that have outgrown full rebuilds. Pages are static files with a freshness window. When someone requests a page past that window, they still receive the existing file immediately, and the server quietly generates a replacement for later visitors. Nobody waits, though one visitor may see outdated content.
 
 :::note[Community: Eduardo Mota]
 Eduardo Mota proposed a third interview question to sit beside the two above: what triggers a refresh? A timer can leave outdated data on screen until the window runs out, an old price for example. Regenerating a page at the moment its data changes keeps it both static and correct, and he argued that choice matters more than picking SSG over ISR.
@@ -70,15 +70,15 @@ Eduardo Mota proposed a third interview question to sit beside the two above: wh
 
 ### Islands
 
-An islands page is ordinary HTML dotted with a few interactive widgets. Only those widgets bring their own JavaScript and hydrate, and the rest costs the browser nothing. In the chart it becomes interactive earliest of all seven, because it ships the least code.
+Picture a blog post: nearly all of it is text that never changes behavior. The islands approach delivers that as plain HTML and attaches scripts only to the few interactive spots, such as a search box, and just those hydrate. Far less code is downloaded and run, so the chart shows this strategy reaching interactivity before any of the others.
 
 :::note[Community: Md Shahidul Islam]
-Md Shahidul Islam pointed out that small-business sites fit this well: keep the page almost entirely static and spend JavaScript only on the one or two parts people interact with. Visitors on weak phones then see the content immediately.
+Md Shahidul Islam suggested this suits business sites: keep nearly everything static and reserve JavaScript for the parts that need it, such as a booking form or a chat widget. Visitors on weak phones then see the content right away.
 :::
 
 ### Streaming
 
-Streaming is server rendering that refuses to be held up by its slowest query. The server flushes the outer shell immediately, then sends each slower section down the same connection once its data is ready. The visitor gets something useful early instead of a blank screen caused by one sluggish call.
+Suppose a product page whose description loads in milliseconds but whose reviews query takes a couple of seconds. Plain SSR holds the entire response back for the reviews. Streaming sends the layout and the quick parts first, leaves placeholders for the slow ones, and pushes each into place over the open connection as it completes.
 
 :::note[Community: Muhammad Abdullah]
 Muhammad Abdullah described the trap of plain SSR: content shows early, yet taps lag because hydration keeps the browser busy. His answer was to pair streaming with server components, which delivers the shell first and leaves less JavaScript to run. He also asked when static generation is still the better pick.
@@ -90,7 +90,7 @@ Rendering on every request moves your scaling limit. Akash Kaintura noted that s
 
 ### RSC
 
-React Server Components let some components run exclusively on the server, reading their own data while they render. That code is never sent to the browser, and only components marked as client components get bundled and hydrated. The React library itself must still be downloaded, so the real saving varies from one application to the next.
+In an RSC app, each component has a home. Those that stay on the server can query a database directly and deliver only their output, so their source never adds to the download. Components that need clicks or state are flagged as client components, and only those are shipped and hydrated. Do not expect miracles: React's own runtime is still downloaded, so the gain tracks how much of your interface can stay server-only.
 
 ## Beyond the seven
 
@@ -102,7 +102,7 @@ Vahid Aslani suggested resumability as an eighth strategy. Yangshun Tay replied 
 
 ## Mixing strategies
 
-These are not exclusive options. Streaming and RSC are commonly combined, and one application can use several at once: static generation for the docs, server rendering for search results, client rendering for the dashboard.
+Strategies are picked page by page, and one product can combine several. An online shop might pre-build its about and returns-policy pages, regenerate product pages as stock and prices change, render the cart on the server for each shopper, and build the signed-in account area in the browser. Streaming and server components also pair up often.
 
 :::note[Community: ENOW AIME]
 ENOW AIME chooses per route rather than per app: static or ISR for marketing and catalog pages, streaming for logged-in pages. In this view RSC moves the dividing line inside a single page, between what stays on the server and what the browser runs.
@@ -110,9 +110,9 @@ ENOW AIME chooses per route rather than per app: static or ISR for marketing and
 
 ## Common misconceptions
 
-**Server-rendered means interactive.** It does not. SSR makes content appear sooner, but the page needs the same JavaScript as a client-rendered one and becomes usable only slightly sooner. A page that appears ready yet ignores clicks is usually cured by sending less JavaScript.
+**A page that is visible is usable.** Server rendering moves the first paint forward, but the script that makes buttons work is about the same size as in a client-rendered build, so the moment of real usability barely shifts. When a page looks complete yet ignores taps, check how much JavaScript it ships before blaming the rendering mode.
 
-**Hydration is free.** To make the page interactive, the browser runs your components again over HTML that is already on screen. With plain SSR the whole page is effectively rendered twice, once on the server and once on the visitor's device. Islands and RSC shrink that second pass.
+**Hydration is just wiring.** After the server's HTML is on screen, the browser must execute the component code to learn what each element should do. In effect the same interface is computed twice, once on the server and again on the device, and for plain SSR that covers every component. Islands and RSC cut the second run down by skipping the parts that are static or server-only.
 
 **The chart shows everything about speed.** It shows a first load. Repeat visits are different: once the JavaScript sits in the browser cache, there is nothing to download the next time, so the load bars shrink or vanish. A client-rendered app then pays mostly for fetching data, and a server-rendered page still re-runs hydration on each full load. Which is better depends on how many of your visits are first visits.
 
@@ -120,8 +120,8 @@ ENOW AIME chooses per route rather than per app: static or ISR for marketing and
 Test on the phones your users actually own. Jen Johns John had a page that scored well in lab tests on a laptop yet felt sluggish on a budget phone over a mobile connection, and trimming client JavaScript helped more than changing strategy. Maxime Martin made the mechanism clear: fast HTML does not help if hydrating it keeps a mid-range phone busy, since input waits until that script work finishes. Toluwani Bakare summed it up as fitting the strategy to the devices you really serve.
 :::
 
-:::note[Community: Hind Elgarousha, Luka Abashidze, Taisiia Al, Jen Johns John]
-Less JavaScript beats a new strategy. Hind Elgarousha found that shipping less code improved things more than switching approaches, while the server and client component boundary stayed the hard part. Luka Abashidze, Taisiia Al and Jen Johns John made similar points in their own comments.
+:::note[Community: Hind Elgarousha]
+Less JavaScript beats a new strategy. Hind Elgarousha found that shipping less code improved things more than switching approaches, while the server and client component boundary stayed the hard part. Luka Abashidze, Taisiia Al and Jen Johns John made similar points elsewhere in the comments.
 :::
 
 :::note[Community: Shubham Suri, Janas Khan]
@@ -151,7 +151,7 @@ The server stays simple and moving between pages afterwards is quick, but nothin
 
 The server sends an almost empty HTML shell plus a JavaScript bundle (the packaged code). The browser runs it, asks an API for the data, then creates the page's elements. Later navigation swaps content in place without reloading the whole page.
 
-In this post: The post's first strategy: the browser first downloads the JavaScript, then requests the data, then draws the page, leaving the screen empty until every step is complete. The chart labels it "for apps behind a login", and commenter Sahil Siddiqui says live dashboards are where it still wins.
+In this post: The post's first strategy: the browser first downloads the JavaScript, then requests the data, then draws the page, leaving the screen empty until every step is complete. The chart suggests it for apps behind a login, and commenter Sahil Siddiqui says live dashboards are where it still wins.
 
 </details>
 
@@ -184,7 +184,7 @@ Pages need no work per request, so they load very fast and cost little to host, 
 
 A build step renders each page once to an HTML file and uploads the files to a CDN (a network of servers near visitors). A request just receives the ready file. To change the content you must build and publish again.
 
-In this post: The post's third strategy: pages are produced ahead of any visit and delivered from a CDN, which makes them very fast but no fresher than the latest build. The chart labels it "for docs and marketing pages", and Nate Devereux suggests static HTML from a CDN for AEO/GEO.
+In this post: The post's third strategy: pages are produced ahead of any visit and delivered from a CDN, which makes them very fast but no fresher than the latest build. The chart suggests it for documentation and marketing pages, and Nate Devereux suggests static HTML from a CDN for AEO/GEO.
 
 </details>
 
@@ -195,7 +195,7 @@ Work done here is paid for once by the build machine instead of again for every 
 
 A build command runs on a developer's computer or on an automated build server. It compiles the code and, for static strategies, renders pages to HTML files. The output is then uploaded to hosting.
 
-In this post: In the chart, the bars to the left of "Page requested" are build-time work (SSG, ISR and Islands). The post says each strategy chooses whose CPU does the rendering: the user's phone, the server, or the build machine.
+In this post: In the chart, the bars to the left of the page-request line are build-time work (SSG, ISR and Islands). The post says each strategy decides where the rendering effort lands: on a visitor's device, on the server, or at build time.
 
 </details>
 
@@ -217,7 +217,7 @@ Plain static generation goes out of date until the next build, which is painful 
 
 Each page is served from storage together with a freshness window. Once the window has passed, the next visitor still gets the stored page while a new version is generated behind the scenes. Later visitors then get the new one.
 
-In this post: The post's fourth strategy: once a page has gone stale, a single visitor is still served the outdated copy while its replacement is generated behind the scenes. The chart annotates it "Rebuild if stale, for the next visitor" and Eduardo Mota asks who invalidates the cache.
+In this post: The post's fourth strategy: once a page has gone stale, a single visitor is still served the outdated copy while its replacement is generated behind the scenes. The chart adds a note that a stale page is rebuilt for whoever visits next, and Eduardo Mota asks who invalidates the cache.
 
 </details>
 
@@ -239,7 +239,7 @@ Most of a content page never needs scripting, so shipping JavaScript for the who
 
 The page is rendered to plain HTML ahead of time. Only the components marked as interactive, such as a search box or a booking form, get their own code and hydrate. The rest stays as inert HTML and costs the browser nothing.
 
-In this post: The post's fifth strategy: the page is plain static HTML, and JavaScript is loaded solely for the interactive widgets. The chart annotates it "Only the islands hydrate" and shows it as the earliest to become interactive of the seven. Md Shahidul Islam suggests it for business sites with a booking form or chat widget.
+In this post: The post's fifth strategy: the page is plain static HTML, and JavaScript is loaded solely for the interactive widgets. The chart notes that only the islands hydrate, and shows it as the earliest to become interactive of the seven. Md Shahidul Islam suggests it for business sites with a booking form or chat widget.
 
 </details>
 
@@ -292,7 +292,7 @@ A page that looks ready but ignores input feels broken, so visibility alone is a
 
 After the HTML shows, the browser must download the JavaScript, run it and attach event handlers. Until that finishes, taps are ignored or delayed. Reducing the amount of JavaScript is the most direct way to bring this moment forward.
 
-In this post: The post frames every strategy as a pair of questions: when the user first sees content, and when they can first act on it. The chart marks "Interactive" separately from "Visible", and the post adds that a page which seems ready but ignores clicks is usually helped most by shipping less JavaScript.
+In this post: The post frames every strategy as a pair of questions: when the user first sees content, and when they can first act on it. The chart marks the interactive moment separately from the visible one, and the post adds that a page which seems ready but ignores clicks is usually helped most by shipping less JavaScript.
 
 </details>
 
