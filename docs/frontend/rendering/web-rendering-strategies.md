@@ -4,8 +4,6 @@ sidebar_label: Rendering strategies
 description: Seven ways of rendering a web page (CSR, SSR, SSG, ISR, islands, streaming and RSC) compared, with practical takeaways from the community discussion.
 ---
 
-Based on a LinkedIn post and its discussion; see [Resources](#resources).
-
 ## The core questions
 
 Every strategy answers two questions:
@@ -144,6 +142,11 @@ The server sends an almost empty HTML shell plus a JavaScript bundle (the packag
 
 In this post: The first strategy: script, then data, then content, so the screen stays empty until all three finish. A good fit for signed-in tools and live dashboards, where indexing does not matter and data is refreshed constantly.
 
+In my projects:
+
+- [japanese-vma](https://github.com/av3000/japanese-vma/blob/master/client/src/App.tsx): React and Vite single-page app: React Router handles navigation and TanStack Query fetches data from a Laravel API in the browser.
+- [fitness-and-nutrition-manager](https://github.com/av3000/fitness-and-nutrition-manager/blob/main/src/main.ts): Angular app bootstrapped in the browser and deployed as static files to Firebase Hosting.
+
 </details>
 
 <details>
@@ -166,6 +169,10 @@ The browser runs the same components again, with the same data, but instead of c
 
 In this post: With SSR the page is rendered twice, once on the server and again in the browser; islands and RSC reduce the second pass. Hydration is the usual reason a page is visible long before it is usable.
 
+In my projects:
+
+- [av-docs](https://github.com/av3000/av-docs): Docusaurus ships static HTML, then React hydrates it so navigation and the sidebar work client-side.
+
 </details>
 
 <details>
@@ -176,6 +183,11 @@ Pages need no work per request, so they load very fast and cost little to host, 
 A build step renders each page once to an HTML file and uploads the files to a CDN (a network of servers near visitors). A request just receives the ready file. To change the content you must build and publish again.
 
 In this post: The third strategy: pages are built before any visit and served from a CDN, fast and cheap but only as fresh as the last build. Static HTML is also the safest format for crawlers and AI answer engines.
+
+In my projects:
+
+- [av-docs](https://github.com/av3000/av-docs): This site: Docusaurus renders every page to HTML at build time and GitHub Pages serves the files.
+- [av-docs-next: blog post page](https://github.com/av3000/av-docs-next/blob/main/src/app/%5Blocale%5D/%28site%29/blog/%5Bslug%5D/page.tsx): generateStaticParams pre-renders one page per published article.
 
 </details>
 
@@ -188,6 +200,10 @@ A build command runs on a developer's computer or on an automated build server. 
 
 In this post: In the chart, the bars to the left of the page-request line are build-time work (SSG, ISR and Islands). The post says each strategy decides where the rendering effort lands: on a visitor's device, on the server, or at build time.
 
+In my projects:
+
+- [av-docs: deploy workflow](https://github.com/av3000/av-docs/blob/main/.github/workflows/deploy.yml): GitHub Actions builds the static site on every push to main, then publishes the output.
+
 </details>
 
 <details>
@@ -199,6 +215,10 @@ The first request for a file reaches the original server, and the CDN keeps a co
 
 In this post: SSG, ISR and Islands are served from a CDN; CSR gets only its empty shell from it. Rendering per request (streaming, RSC) moves the scaling limit from CDN bandwidth to the backend.
 
+In my projects:
+
+- [av-docs](https://github.com/av3000/av-docs): The built files are served by GitHub Pages from its CDN.
+
 </details>
 
 <details>
@@ -209,6 +229,11 @@ Plain static generation goes out of date until the next build, which is painful 
 Each page is served from storage together with a freshness window. Once the window has passed, the next visitor still gets the stored page while a new version is generated behind the scenes. Later visitors then get the new one.
 
 In this post: The fourth strategy: a stale page is still served once while its replacement is generated in the background. The refresh trigger (a timer or a data change) decides how long outdated content can stay visible.
+
+In my projects:
+
+- [av-docs-next: CMS fetch options](https://github.com/av3000/av-docs-next/blob/main/src/content/ContentSource.ts): CMS requests are cached with a one-hour revalidate window and tagged for on-demand refresh.
+- [av-docs-next: RSS feed](https://github.com/av3000/av-docs-next/blob/main/src/app/rss.xml/route.ts): The feed is served statically and regenerated at most once an hour.
 
 </details>
 
@@ -254,6 +279,11 @@ Server components run on the server and can read databases directly, and their c
 
 In this post: The seventh strategy: components fetch data on the server and only client components hydrate. React itself is still downloaded, so the saving depends on how much of the interface can stay server-only.
 
+In my projects:
+
+- [discord-clone: channel page](https://github.com/av3000/discord-clone/blob/main/app/%28main%29/%28routes%29/servers/%5BserverId%5D/channels/%5BchannelId%5D/page.tsx): An async server component that queries the database with Prisma before rendering.
+- [av-docs-next](https://github.com/av3000/av-docs-next): App Router site where almost everything is a server component; only two files are client components.
+
 </details>
 
 <details>
@@ -262,6 +292,11 @@ In this post: The seventh strategy: components fetch data on the server and only
 It lets a team describe a screen as reusable pieces that update when data changes, instead of editing the page by hand.
 
 In this post: Hydration and RSC in the post are React ideas. The post cautions that with RSC the React library must still be downloaded, so the saving varies by application.
+
+In my projects:
+
+- [japanese-vma](https://github.com/av3000/japanese-vma/tree/master/client): React 19 client built with Vite.
+- [discord-clone](https://github.com/av3000/discord-clone): React 18 with server and client components in Next.js.
 
 </details>
 
@@ -273,6 +308,11 @@ Interactive behaviour needs code on the visitor's device, but only the interacti
 A developer marks a file with the 'use client' directive (a line at the top that declares the boundary). That component and everything it imports go into the JavaScript bundle and get hydrated. Components without the mark stay on the server.
 
 In this post: Only client components hydrate in RSC; deciding which components must be client components is the main design decision, and the hardest part in practice.
+
+In my projects:
+
+- [discord-clone: chat messages](https://github.com/av3000/discord-clone/blob/main/components/chat/chat-messages.tsx): Marked use client: loads message history with TanStack Query and receives new messages over Socket.IO.
+- [av-docs-next: counter form](https://github.com/av3000/av-docs-next/blob/main/src/components/CounterForm.tsx): Marked use client because it runs a react-hook-form form in the browser.
 
 </details>
 
@@ -314,6 +354,11 @@ In this post: Chat widgets, analytics and tag managers added after launch often 
 
 In this post: The framework where per-route strategy choices and the server/client component split come up most in practice.
 
+In my projects:
+
+- [av-docs-next](https://github.com/av3000/av-docs-next): Next.js 16 personal docs and blog with a headless CMS, i18n and Clerk auth.
+- [discord-clone](https://github.com/av3000/discord-clone): Next.js 14 App Router chat app with Prisma, Clerk, Socket.IO and LiveKit.
+
 </details>
 
 <details>
@@ -350,6 +395,10 @@ The application borrows a connection from the pool, runs its query and returns i
 
 In this post: Rendering on every request ties pages to live data, so under traffic spikes the database connection pool and server memory become the limit instead of CDN bandwidth.
 
+In my projects:
+
+- [discord-clone: database client](https://github.com/av3000/discord-clone/blob/main/lib/db.ts): Reuses one Prisma client, and with it one connection pool, instead of opening a new one on every hot reload.
+
 </details>
 
 <details>
@@ -361,6 +410,10 @@ There are two common approaches. With time-based expiry, the copy is kept for a 
 
 In this post: With timer-based ISR an outdated value, such as a price, stays visible until the window expires. The invalidation trigger matters more than the choice between SSG and ISR.
 
+In my projects:
+
+- [av-docs-next: revalidate webhook](https://github.com/av3000/av-docs-next/blob/main/src/app/api/revalidate/route.ts): Event-based invalidation by cache tag, with the hourly window as a fallback.
+
 </details>
 
 <details>
@@ -371,6 +424,10 @@ Timer-based refresh either shows outdated content until the timer runs out or re
 When data is saved, such as a price update, the application calls the framework to mark the affected pages as stale. The next request regenerates them. The pages stay static and are rebuilt only when needed.
 
 In this post: Regenerating a page when its data changes keeps it static and accurate, which timer-based ISR cannot guarantee.
+
+In my projects:
+
+- [av-docs-next: revalidate webhook](https://github.com/av3000/av-docs-next/blob/main/src/app/api/revalidate/route.ts): A CMS publish webhook calls revalidateTag, so the next visitor gets the new version.
 
 </details>
 
