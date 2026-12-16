@@ -8,13 +8,13 @@ description: Ten backend patterns, from Repository to Circuit Breaker, compared 
 
 A pattern earns its place by answering one of three questions:
 
-- **What is likely to change?** Payment providers, discount rules, the number of follow-up actions.
+- **What is likely to change?** Vendors, pricing and shipping rules, the number of follow-up actions.
 - **What must not leak?** Queries, vendor data formats and caching code should stay out of business rules.
 - **What happens when a dependency is slow or down?**
 
 They also work at two scales:
 
-- **In the code:** the first eight arrange classes inside one program. They are cheap to add and to remove.
+- **In the code:** the first eight arrange classes inside one program. Most can wait until the problem appears.
 - **In the system:** CQRS with separate databases and Circuit Breaker deal with load and failure between systems, and need monitoring once live.
 
 For larger structural choices, see [Backend architecture patterns](../backend-architecture-patterns/index.md).
@@ -32,7 +32,7 @@ For larger structural choices, see [Backend architecture patterns](../backend-ar
 | [Adapter](#adapter) | A vendor's format spreads through the code | Translate at the edge | The other side is outside your control | Both sides are yours and can be changed |
 | [Decorator](#decorator) | Caching and logging mixed into a service | Wrap it, keep the interface | The extra behaviour is optional or reusable | The behaviour is part of the business rule itself |
 | [CQRS](#cqrs) | One model serves reads and writes badly | Separate commands from queries | Reads and writes have different needs | Simple CRUD |
-| [Circuit Breaker](#circuit-breaker) | A failing service drags its callers down | Stop calling after repeated failures | Calling a remote service that can fail or hang | The call is local, or a queue already handles failures |
+| [Circuit Breaker](#circuit-breaker) | A failing service drags its callers down | Stop calling after repeated failures | Calling a remote service that can fail or hang | The call is local, or a background job can simply retry later |
 
 ## Data and object creation
 
@@ -46,8 +46,8 @@ For larger structural choices, see [Backend architecture patterns](../backend-ar
 
 ### Factory {#factory}
 
-- **Problem:** supporting a second payment provider means editing every place that created the first one.
-- **How:** callers ask for a payment provider. The factory reads the configuration and returns the right one.
+- **Problem:** moving uploads from local disk to cloud storage means editing every place that opens the disk.
+- **How:** callers ask for file storage. The factory checks the environment and hands back the matching kind.
 - **Strength:** adding a variant touches one file.
 - **Trade-off:** pure indirection while only one variant exists. A dependency injection container often does this already.
 - **Often confused with:** Strategy. A factory decides what to create; a strategy is what gets used.
@@ -68,9 +68,9 @@ More: [Singleton in Angular](../../../frontend/angular/design-patterns/creationa
 
 ### Strategy {#strategy}
 
-- **Problem:** every new discount rule makes the same method longer and riskier to edit.
-- **How:** each rule becomes a class with the same interface, and one is selected at runtime.
-- **Strength:** a new rule is a new class, tested by itself.
+- **Problem:** every new shipping option makes the same price calculation longer and riskier to edit.
+- **How:** each option becomes a class with the same interface, and one is selected at runtime.
+- **Strength:** a new option is a new class, tested by itself.
 - **Trade-off:** more classes, and the selection logic still has to live somewhere.
 
 More: [Strategy in Angular](../../../frontend/angular/design-patterns/behavioural-patterns/strategy.md).
@@ -95,14 +95,16 @@ More: [Outbox, Inbox and idempotency](../backend-architecture-patterns/productio
 - **Trade-off:** a second class to keep in step with the first.
 
 :::tip[From the comments]
-Passing a single object to the constructor solves the same problem. In languages with named arguments or object literals that is usually enough; a builder pays off when construction has an order or rules.
+Passing a single object to the constructor solves the same problem.
 :::
+
+With named arguments or object literals that is often enough. A builder pays off when construction has an order or rules.
 
 More: [Builder in Angular](../../../frontend/angular/design-patterns/creational-patterns/builder.md).
 
 ### Adapter {#adapter}
 
-- **Problem:** one vendor sends `customer_id` in JSON, another sends `ID` in XML, and both end up in business code.
+- **Problem:** one carrier reports `trackingNo` with status `3`, another `shipment_ref` with status `DELIVERED`, and business code has to know both.
 - **How:** a class per vendor translates requests, responses and errors into the application's own types.
 - **Strength:** a vendor change stays inside one class.
 - **Trade-off:** mappings need upkeep, and features that only one vendor has fit badly behind a shared interface.
@@ -112,12 +114,12 @@ More: [Adapter in Angular](../../../frontend/angular/design-patterns/structural-
 
 ### Decorator {#decorator}
 
-- **Problem:** a service that only returned products now also caches, logs and measures.
-- **How:** a wrapper with the same interface adds one behaviour and passes the call on. Wrappers can be stacked.
+- **Problem:** a price lookup of ten lines now also caches, logs and measures.
+- **How:** a wrapper with the same interface adds one behaviour around the call. A caching wrapper may answer without calling the original. Wrappers can be stacked.
 - **Strength:** the original stays small, and each addition can be removed.
 - **Trade-off:** order matters, and deep stacks are hard to debug. Logging outside a cache records every call; inside it, only the misses.
 - **Often confused with:**
-  - **Middleware**, which also wraps but may stop a request. That part is Chain of Responsibility.
+  - **Middleware**, an ordered pipeline where each step decides whether to call the next, close to Chain of Responsibility. A decorator wraps one object behind that object's own interface.
   - **`@decorators` in TypeScript**, which annotate or modify a class when it is defined rather than wrapping an object.
 
 More: [Decorator in Angular](../../../frontend/angular/design-patterns/structural-patterns/decorator.md).
@@ -129,14 +131,14 @@ More: [Decorator in Angular](../../../frontend/angular/design-patterns/structura
 - **Problem:** the model that protects the rules is a poor fit for the screens that read it.
 - **How:** commands change data through one path, queries read it through another.
 - **Strength:** each side can be shaped, tuned and scaled separately.
-- **Trade-off:** more code. With two databases, reads also lag behind writes.
+- **Trade-off:** more code. With two databases, reads can lag behind writes.
 - **In practice:** start with separate code over one database. Returning a new ID from a command is common and fine.
 
 More: [CQS and CQRS](../backend-architecture-patterns/cqrs.md).
 
 ### Circuit Breaker {#circuit-breaker}
 
-- **Problem:** a payment service hangs, waiting requests use up threads and connections, and the shop goes down with it.
+- **Problem:** the recommendation service stops answering, product pages pile up waiting for it, and the whole shop becomes slow or unavailable.
 - **How:** a guard around the call moves between three states.
 
 ```text
@@ -150,20 +152,20 @@ Half-open -- trial fails       --> Open
 - **Trade-off:** thresholds need tuning, and someone must decide what users see while it is open.
 - **Works together with:** timeouts, so a hanging call counts as a failure, and retries, which should stop while the breaker is open.
 
-Libraries include Resilience4j (Java) and Polly (.NET). Istio offers it in the network layer.
+Libraries include Resilience4j (Java) and Polly (.NET). Service meshes such as Istio offer a related form in the network layer: they limit connections and take failing instances out of rotation for a while, but the fallback stays in your code.
 
 ## Combining patterns
 
 One checkout, step by step:
 
 1. **Middleware** rejects the request if the customer is not signed in.
-2. A **strategy** works out the discount.
+2. A **strategy** works out the shipping price.
 3. A **repository** saves the order as pending.
 4. A **factory** returns the payment provider set for that country.
 5. An **adapter** turns the payment into that provider's format.
-6. A **circuit breaker** guards the call. If it is open, the order stays pending and the customer is told.
+6. A **circuit breaker** guards the call. If it is open, the order stays pending and the customer is told. The call carries an idempotency key, so a retry cannot charge twice.
 7. The order is marked as paid, and `OrderPaid` goes into an **outbox** in the same transaction.
-8. **Observers** of that event update stock and send the email.
+8. A background job publishes the event through a broker, and its subscribers update stock and send the email. This is the **observer** idea across processes.
 9. The order history page reads from its own **query** model.
 
 None of these steps has to start out this way. Each pattern can be added when its problem appears.
@@ -178,7 +180,7 @@ None of these steps has to start out this way. Each pattern can be added when it
 - **"More patterns, better design."** Each one adds indirection. Without its problem, only the cost remains.
 
 :::tip[From the comments]
-Factory, Singleton and Builder are general object-oriented patterns, not backend ones in particular. Of the ten, Repository, CQRS and Circuit Breaker are the most specific to backend work.
+Factory, Singleton and Builder are basic patterns found everywhere, not backend patterns in particular.
 :::
 
 ## Vocabulary
@@ -209,7 +211,7 @@ On this page: The first pattern: it keeps queries out of business code and limit
 
 In my projects:
 
-- [japanese-vma: article repository interface](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Application/Articles/Interfaces/Repositories/ArticleRepositoryInterface.php): The application layer's contract, written in domain types.
+- [japanese-vma: article repository interface](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Application/Articles/Interfaces/Repositories/ArticleRepositoryInterface.php): The application layer's contract, mostly in domain types. Like many real repositories, it also has task-specific methods.
 - [japanese-vma: article repository](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Infrastructure/Persistence/Repositories/ArticleRepository.php): The implementation, kept in the infrastructure layer.
 
 </details>
@@ -226,7 +228,7 @@ On this page: An ORM already hides most SQL, so a repository that only forwards 
 </details>
 
 <details>
-<summary><strong>Test double</strong> (Mock, Fake, Stub): A stand-in object used in a test in place of a real dependency, such as a database or a payment provider.</summary>
+<summary><strong>Test double</strong> (Umbrella term for stub, fake and mock): A stand-in object used in a test in place of a real dependency, such as a database or a payment provider.</summary>
 
 Real dependencies make tests slow, and failures such as an outage are hard to trigger on demand.
 
@@ -241,7 +243,7 @@ On this page: Repositories and adapters are natural places to insert one. The qu
 
 When creation code is copied into every caller, adding a variant means finding and editing all of them.
 
-Callers ask for what they need, such as a payment provider, and receive a ready object. The factory reads the configuration or context and makes the choice.
+Callers ask for a kind of thing, such as file storage, and get a ready object back. The choice and the setup stay inside the factory.
 
 On this page: Creates the right variant, where Strategy is about using it.
 
@@ -303,7 +305,7 @@ Without it a central if/else grows with every new case, and each addition risks 
 
 Every variant implements the same interface. Something selects one, by a key, a setting or by asking each variant whether it applies, and the caller runs it without knowing which it got.
 
-On this page: Moves varying business rules, such as discounts, out of one large method.
+On this page: Moves varying business rules, such as shipping prices, out of one large method.
 
 </details>
 
@@ -325,11 +327,11 @@ It lets other parts of a system react without the sender calling them or knowing
 
 The code that makes the change publishes the event with the relevant data. Handlers registered for that type then do their own work.
 
-On this page: What observers listen for. An event that leaves the process also needs an outbox.
+On this page: What observers listen for. An event that leaves the process needs reliable delivery, usually through an outbox.
 
 In my projects:
 
-- [japanese-vma: processing status event](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Application/Processing/Events/ProcessingStatusUpdated.php): Published when a processing state is written, and pushed to the browsers subscribed to it.
+- [japanese-vma: processing status event](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Application/Processing/Events/ProcessingStatusUpdated.php): Published when a processing state is written and pushed to subscribed browsers. Closer to a screen update than a business event, but the same publish-and-react idea.
 
 </details>
 
@@ -349,7 +351,7 @@ On this page: Same idea as Observer, but across processes, with delivery, orderi
 
 Saving data and sending a message are two steps; a crash between them loses the message or announces something that never happened.
 
-The change and a row describing the message are committed together. A separate job reads unsent rows, sends them and marks them as sent.
+The change and a row describing the message are committed together. A separate job sends the unsent rows and marks them. A crash between those two steps sends a message again, so receivers must tolerate duplicates.
 
 On this page: Closes the gap between saving an order and publishing its event.
 
@@ -377,7 +379,7 @@ On this page: Worth it when construction has steps or rules. Named arguments or 
 
 In my projects:
 
-- [japanese-vma: article filter](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Infrastructure/Persistence/Readers/ArticleListFilterBuilder.php): Adds conditions to Laravel's query builder one at a time; the query runs only at the end.
+- [japanese-vma: article filter](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Infrastructure/Persistence/Readers/ArticleListFilterBuilder.php): Not a builder class itself: it uses Laravel's query builder, adding one condition per active filter before the query runs.
 
 </details>
 
@@ -401,7 +403,7 @@ In my projects:
 
 Caching, logging and metrics would otherwise be mixed into the code that does the actual work.
 
-The wrapper receives the original object, does its extra step and passes the call on. Because the interface is unchanged, callers notice nothing and wrappers can be stacked.
+The wrapper receives the original object, does its extra step and passes the call on. A cache may answer by itself instead. Because the interface is unchanged, callers notice nothing and wrappers can be stacked.
 
 On this page: Adds caching, logging or metrics without touching the original service.
 
@@ -418,11 +420,11 @@ Login checks, logging and similar work would otherwise be repeated in every endp
 
 Steps run in a fixed order. Each can change the request, pass it on, or answer it and stop.
 
-On this page: Wraps like a decorator, but may also stop the request like a chain of responsibility.
+On this page: Adds behaviour around a request, as a decorator does around an object, but as an ordered chain of steps.
 
 In my projects:
 
-- [japanese-vma: request logging](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Http/Middleware/LogRequest.php): Logs the request with secrets masked, then passes it on.
+- [japanese-vma: request logging](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Http/Middleware/LogRequest.php): Logs the request, masking fields with known sensitive names, then passes it on.
 - [japanese-vma: admin check](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Http/Middleware/EnsureUserIsAdmin.php): Answers with 403 and stops when the user is not an admin.
 
 </details>
@@ -434,7 +436,7 @@ The sender does not need to know which handler applies, and handlers can be adde
 
 Each handler holds a reference to the next one and decides whether to act, pass the request on, or end the chain.
 
-On this page: Explains the part of middleware that Decorator does not: a step may refuse to continue.
+On this page: The closest classic pattern to middleware: each step decides whether the next one runs.
 
 </details>
 
@@ -449,7 +451,7 @@ On this page: Start with separate code over one database; add a second store onl
 
 In my projects:
 
-- [japanese-vma: article list reader](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Infrastructure/Persistence/Readers/DatabaseArticleListReader.php): List reads go through their own reader instead of the repository, over the same database.
+- [japanese-vma: article list reader](https://github.com/av3000/japanese-vma/blob/master/processor-api/app/Infrastructure/Persistence/Readers/DatabaseArticleListReader.php): List reads go through their own reader instead of the repository, over the same database: the lightest form, on the query side only.
 
 </details>
 
@@ -478,7 +480,7 @@ On this page: The price of separate read and write databases, and of events sent
 <details>
 <summary><strong>Circuit breaker</strong> (Circuit breaker pattern): A guard around a remote call that stops calling after repeated failures and tries again later.</summary>
 
-Waiting on a dead service ties up threads and connections until the caller fails too.
+A caller that keeps waiting for a dead service runs out of capacity and becomes the next failure.
 
 Closed means calls pass and failures are counted. Open means calls fail at once. After a pause, half-open lets a few trial calls through: success closes it, failure opens it again.
 
