@@ -106,6 +106,8 @@ Start with the least ceremony that protects the system's real complexity:
 - [Modular monolith](./modular-monolith.md)
 - [Production and reliability concepts](./production-and-reliability.md)
 
+For code-level patterns such as Repository, Strategy, and Circuit Breaker, see [Backend design patterns](../backend-design-patterns/index.md).
+
 ## Sources and source depth
 
 The explanatory articles below provide the detailed arguments and examples used in this handbook:

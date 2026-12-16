@@ -295,6 +295,13 @@ const sidebars: SidebarsConfig = {
                 "system-design/architecture/backend-architecture-patterns/production-and-reliability",
               ],
             },
+            {
+              type: "category",
+              label: "Backend Design Patterns",
+              items: [
+                "system-design/architecture/backend-design-patterns/index",
+              ],
+            },
           ],
         },
         {

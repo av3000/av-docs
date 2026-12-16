@@ -9,6 +9,11 @@ Move these to separate folders and document.
 5. Test-Driven Development (TDD).
 6. Continuous Integration & Continuous Delivery (CI/CD).
 
+## Handbook pages
+
+- [Backend architecture patterns](./backend-architecture-patterns/index.md): how to structure an application.
+- [Backend design patterns](./backend-design-patterns/index.md): ten patterns compared.
+
 ## Microservices
 
 Microservices are a type of distributed system architecture, dealing with communication, data sharing, and resilience among independently running services.
